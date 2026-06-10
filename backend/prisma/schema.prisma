@@ -1,0 +1,255 @@
+generator client {
+
+  provider = "prisma-client-js"
+
+}
+
+datasource db {
+
+  provider = "postgresql"
+
+  url      = env("DATABASE_URL")
+
+}
+
+model User {
+
+  id           String   @id @default(uuid())
+
+  email        String   @unique
+
+  password     String
+
+  name         String
+
+  age          Int?
+
+  gender       Gender?
+
+  bio          String?
+
+  job          String?
+
+  profileImage String?
+
+  location     String?
+
+  mbti         String?
+
+  sleepTime    String?
+
+  smoking      Boolean  @default(false)
+
+  drinking     String?
+
+  petAllowed   Boolean  @default(false)
+
+  cleanLevel   Int?
+
+  instagramUrl String?
+
+  createdAt    DateTime @default(now())
+
+  updatedAt    DateTime @updatedAt
+
+  posts         Post[]
+
+  applications  Application[]
+
+  favorites     Favorite[]
+
+  notifications Notification[]
+
+  @@index([email])
+
+}
+
+enum Gender {
+
+  MALE
+
+  FEMALE
+
+  ANY
+
+}
+
+enum PostStatus {
+
+  OPEN
+
+  CLOSED
+
+}
+
+enum RoomType {
+
+  ONEROOM
+
+  TWOROOM
+
+  OFFICETEL
+
+  APARTMENT
+
+  SHARE
+
+}
+
+model Post {
+
+  id           String     @id @default(uuid())
+
+  title        String
+
+  description  String
+
+  location     String
+
+  district     String
+
+  roomType     RoomType
+
+  rent         Int
+
+  deposit      Int
+
+  moveInDate   DateTime?
+
+  preferGender Gender     @default(ANY)
+
+  status       PostStatus @default(OPEN)
+
+  authorId     String
+
+  createdAt    DateTime   @default(now())
+
+  updatedAt    DateTime   @updatedAt
+
+  author       User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  tags         PostTag[]
+
+  applications Application[]
+
+  favorites    Favorite[]
+
+  @@index([authorId])
+
+  @@index([status])
+
+  @@index([district])
+
+  @@index([createdAt(sort: Desc)])
+
+}
+
+model Tag {
+
+  id    String    @id @default(uuid())
+
+  name  String    @unique
+
+  color String    @default("#6366F1")
+
+  posts PostTag[]
+
+}
+
+model PostTag {
+
+  postId String
+
+  tagId  String
+
+  post   Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  tag    Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tagId])
+
+}
+
+enum ApplicationStatus {
+
+  PENDING
+
+  APPROVED
+
+  REJECTED
+
+}
+
+model Application {
+
+  id          String            @id @default(uuid())
+
+  postId      String
+
+  applicantId String
+
+  message     String?
+
+  status      ApplicationStatus @default(PENDING)
+
+  createdAt   DateTime          @default(now())
+
+  updatedAt   DateTime          @updatedAt
+
+  post      Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  applicant User @relation(fields: [applicantId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, applicantId])
+
+  @@index([postId])
+
+  @@index([applicantId])
+
+}
+
+model Favorite {
+
+  id        String   @id @default(uuid())
+
+  userId    String
+
+  postId    String
+
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+
+  @@index([userId])
+
+  @@index([postId])
+
+}
+
+model Notification {
+
+  id        String   @id @default(uuid())
+
+  userId    String
+
+  title     String
+
+  message   String
+
+  link      String?
+
+  read      Boolean  @default(false)
+
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+
+  @@index([userId, read])
+
+}
