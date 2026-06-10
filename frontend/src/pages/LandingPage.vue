@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue';
+import { useAuthStore } from '@/stores/auth.store';
+
+const auth = useAuthStore();
 
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 let animFrame: number;
@@ -117,16 +120,36 @@ const reviews = [
         <RouterLink to="/posts" class="hover:text-white transition-colors">방 탐색</RouterLink>
         </nav>
         <div class="flex items-center gap-3">
-        <RouterLink to="/login">
-        <button class="px-3 py-1.5 text-sm text-surface-400 hover:text-white hover:bg-white/5 rounded-lg transition-all">로그인</button>
-  </RouterLink>
-  <RouterLink to="/posts/create">
-    <button class="px-3 py-1.5 text-sm text-surface-400 hover:text-white hover:bg-white/5 rounded-lg transition-all border border-white/10">방 등록하기</button>
-  </RouterLink>
-  <RouterLink to="/register">
-    <button class="px-4 py-1.5 text-sm font-medium bg-brand-500 text-white rounded-lg hover:bg-brand-600 transition-colors active:scale-95">시작하기</button>
-  </RouterLink>
-</div>
+          <!-- 로그인 상태 -->
+          <template v-if="auth.isAuthenticated">
+            <RouterLink to="/posts">
+              <button class="px-3 py-1.5 text-sm text-surface-400 hover:text-white hover:bg-white/5 rounded-lg transition-all">방 탐색</button>
+            </RouterLink>
+            <RouterLink to="/dashboard">
+              <button class="px-3 py-1.5 text-sm text-surface-400 hover:text-white hover:bg-white/5 rounded-lg transition-all">대시보드</button>
+            </RouterLink>
+            <RouterLink to="/posts/create">
+              <button class="px-4 py-1.5 text-sm font-medium bg-brand-500 text-white rounded-lg hover:bg-brand-600 transition-colors active:scale-95">+ 방 등록</button>
+            </RouterLink>
+            <RouterLink to="/profile">
+              <div class="w-8 h-8 rounded-full bg-brand-500/20 flex items-center justify-center text-xs font-bold text-brand-400 cursor-pointer hover:ring-2 hover:ring-brand-500/40 transition-all">
+                {{ auth.user?.name?.[0] ?? '?' }}
+              </div>
+            </RouterLink>
+          </template>
+          <!-- 비로그인 상태 -->
+          <template v-else>
+            <RouterLink to="/login">
+              <button class="px-3 py-1.5 text-sm text-surface-400 hover:text-white hover:bg-white/5 rounded-lg transition-all">로그인</button>
+            </RouterLink>
+            <RouterLink to="/posts/create">
+              <button class="px-3 py-1.5 text-sm text-surface-400 hover:text-white hover:bg-white/5 rounded-lg transition-all border border-white/10">방 등록하기</button>
+            </RouterLink>
+            <RouterLink to="/register">
+              <button class="px-4 py-1.5 text-sm font-medium bg-brand-500 text-white rounded-lg hover:bg-brand-600 transition-colors active:scale-95">시작하기</button>
+            </RouterLink>
+          </template>
+        </div>
       </div>
     </header>
 

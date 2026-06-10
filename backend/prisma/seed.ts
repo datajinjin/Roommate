@@ -6,111 +6,121 @@ const prisma = new PrismaClient();
 async function main() {
   console.log('🌱 Seeding...');
 
-  const tags = await Promise.all([
-    prisma.tag.upsert({ where: { name: '조용한편' }, update: {}, create: { name: '조용한편', color: '#6366F1' } }),
-    prisma.tag.upsert({ where: { name: '깔끔해요' }, update: {}, create: { name: '깔끔해요', color: '#10B981' } }),
-    prisma.tag.upsert({ where: { name: '야간형' }, update: {}, create: { name: '야간형', color: '#F59E0B' } }),
-    prisma.tag.upsert({ where: { name: '아침형' }, update: {}, create: { name: '아침형', color: '#3B82F6' } }),
-    prisma.tag.upsert({ where: { name: '재택근무' }, update: {}, create: { name: '재택근무', color: '#8B5CF6' } }),
-    prisma.tag.upsert({ where: { name: '반려동물있음' }, update: {}, create: { name: '반려동물있음', color: '#EF4444' } }),
-    prisma.tag.upsert({ where: { name: '요리좋아함' }, update: {}, create: { name: '요리좋아함', color: '#F97316' } }),
-    prisma.tag.upsert({ where: { name: '금연' }, update: {}, create: { name: '금연', color: '#14B8A6' } }),
-  ]);
+  // 기존 데이터 정리
+  await prisma.application.deleteMany();
+  await prisma.favorite.deleteMany();
+  await prisma.notification.deleteMany();
+  await prisma.postTag.deleteMany();
+  await prisma.post.deleteMany();
+  await prisma.tag.deleteMany();
+  await prisma.user.deleteMany();
 
-  const tagMap = Object.fromEntries(tags.map(t => [t.name, t]));
+  // 태그
+  const tagDefs = [
+    ['조용한편', '#6366F1'], ['깔끔해요', '#10B981'], ['야간형', '#F59E0B'],
+    ['아침형', '#3B82F6'], ['재택근무', '#8B5CF6'], ['반려동물있음', '#EF4444'],
+    ['요리좋아함', '#F97316'], ['금연', '#14B8A6'], ['운동좋아함', '#06B6D4'],
+    ['집순이/집돌이', '#84CC16'], ['활발해요', '#EC4899'], ['취준생', '#F43F5E'],
+  ];
+  const tagMap: Record<string, any> = {};
+  for (const [name, color] of tagDefs) {
+    tagMap[name] = await prisma.tag.create({ data: { name, color } });
+  }
+
   const pw = await bcrypt.hash('password123', 10);
 
-  const users = await Promise.all([
-    prisma.user.upsert({
-      where: { email: 'kim@test.com' }, update: {},
-      create: { email: 'kim@test.com', password: pw, name: '김지수', age: 24, gender: Gender.FEMALE,
-        bio: '조용하고 깔끔하게 생활합니다. 직장인이라 평일엔 늦게 귀가해요.', job: '직장인',
-        location: '서울 마포구', mbti: 'ISFJ', sleepTime: '12시 이전', smoking: false,
-        drinking: '가끔', cleanLevel: 4 },
-    }),
-    prisma.user.upsert({
-      where: { email: 'lee@test.com' }, update: {},
-      create: { email: 'lee@test.com', password: pw, name: '이민호', age: 26, gender: Gender.MALE,
-        bio: '대학원생입니다. 집에서 공부하는 시간이 많아요.', job: '대학원생',
-        location: '서울 관악구', mbti: 'INTJ', sleepTime: '새벽 1~2시', smoking: false,
-        drinking: '거의 안함', cleanLevel: 3 },
-    }),
-    prisma.user.upsert({
-      where: { email: 'park@test.com' }, update: {},
-      create: { email: 'park@test.com', password: pw, name: '박서연', age: 23, gender: Gender.FEMALE,
-        bio: '프리랜서 디자이너예요. 재택근무 많이 해요!', job: '프리랜서',
-        location: '서울 성동구', mbti: 'ENFP', sleepTime: '새벽 2시 이후', smoking: false,
-        drinking: '가끔', cleanLevel: 3 },
-    }),
-  ]);
+  // 사용자 15명 — 라이프스타일 제각각
+  const userDefs = [
+    { email: 'kim@test.com',  name: '김지수', age: 24, gender: Gender.FEMALE, job: '직장인',   location: '서울 마포구',   mbti: 'ISFJ', sleepTime: '자정 이전',    smoking: false, drinking: '가끔',     cleanLevel: 4, bio: '조용하고 깔끔하게 생활합니다. 평일엔 늦게 귀가해요.' },
+    { email: 'lee@test.com',  name: '이민호', age: 26, gender: Gender.MALE,   job: '대학원생', location: '서울 관악구',   mbti: 'INTJ', sleepTime: '새벽 1~2시',   smoking: false, drinking: '거의 안함', cleanLevel: 3, bio: '대학원생입니다. 집에서 공부하는 시간이 많아요.' },
+    { email: 'park@test.com', name: '박서연', age: 23, gender: Gender.FEMALE, job: '프리랜서', location: '서울 성동구',   mbti: 'ENFP', sleepTime: '새벽 2시 이후', smoking: false, drinking: '가끔',     cleanLevel: 3, bio: '프리랜서 디자이너예요. 재택근무 많이 해요!' },
+    { email: 'choi@test.com', name: '최준혁', age: 27, gender: Gender.MALE,   job: '개발자',   location: '서울 강남구',   mbti: 'INTP', sleepTime: '새벽 1~2시',   smoking: false, drinking: '거의 안함', cleanLevel: 4, bio: '개발자입니다. 주말엔 주로 집에서 코딩해요.' },
+    { email: 'jung@test.com', name: '정유진', age: 25, gender: Gender.FEMALE, job: '간호사',   location: '서울 송파구',   mbti: 'ESFJ', sleepTime: '자정 이전',    smoking: false, drinking: '가끔',     cleanLevel: 5, bio: '간호사예요. 교대 근무라 생활 패턴이 불규칙해요.' },
+    { email: 'han@test.com',  name: '한동훈', age: 28, gender: Gender.MALE,   job: '직장인',   location: '서울 마포구',   mbti: 'ENFJ', sleepTime: '새벽 1~2시',   smoking: false, drinking: '주 1회',   cleanLevel: 3, bio: '스타트업 다녀요. 주로 늦게 퇴근합니다.' },
+    { email: 'yoon@test.com', name: '윤소희', age: 22, gender: Gender.FEMALE, job: '대학생',   location: '서울 관악구',   mbti: 'ISFP', sleepTime: '새벽 2시 이후', smoking: false, drinking: '가끔',     cleanLevel: 3, bio: '대학교 4학년, 취준 중이에요.' },
+    { email: 'oh@test.com',   name: '오태양', age: 29, gender: Gender.MALE,   job: '직장인',   location: '서울 용산구',   mbti: 'ESTP', sleepTime: '밤 11시 이전',  smoking: false, drinking: '주 1회',   cleanLevel: 4, bio: '운동 좋아하는 직장인이에요. 아침형 인간!' },
+    { email: 'seo@test.com',  name: '서지안', age: 25, gender: Gender.FEMALE, job: '디자이너', location: '서울 서대문구', mbti: 'INFP', sleepTime: '자정 이전',    smoking: false, drinking: '거의 안함', cleanLevel: 4, bio: '차분한 성격이에요. 식물 키우는 거 좋아해요.' },
+    { email: 'kang@test.com', name: '강현우', age: 30, gender: Gender.MALE,   job: '직장인',   location: '서울 강남구',   mbti: 'ENTJ', sleepTime: '밤 11시 이전',  smoking: false, drinking: '주 1회',   cleanLevel: 4, bio: '규칙적인 생활 선호합니다. 깔끔해요.' },
+    { email: 'lim@test.com',  name: '임채원', age: 23, gender: Gender.FEMALE, job: '대학생',   location: '서울 광진구',   mbti: 'ENFP', sleepTime: '새벽 1~2시',   smoking: false, drinking: '가끔',     cleanLevel: 3, bio: '건대 근처 대학생이에요. 활발한 편!' },
+    { email: 'shin@test.com', name: '신재민', age: 27, gender: Gender.MALE,   job: '프리랜서', location: '서울 성동구',   mbti: 'ISTP', sleepTime: '새벽 2시 이후', smoking: false, drinking: '거의 안함', cleanLevel: 3, bio: '영상 편집 프리랜서예요. 야간형입니다.' },
+    { email: 'moon@test.com', name: '문하늘', age: 24, gender: Gender.FEMALE, job: '직장인',   location: '서울 종로구',   mbti: 'ISFJ', sleepTime: '자정 이전',    smoking: false, drinking: '가끔',     cleanLevel: 5, bio: '깔끔한 거 정말 중요하게 생각해요.' },
+    { email: 'bae@test.com',  name: '배준서', age: 26, gender: Gender.MALE,   job: '대학원생', location: '서울 중구',     mbti: 'INFJ', sleepTime: '자정 이전',    smoking: false, drinking: '거의 안함', cleanLevel: 4, bio: '조용히 지내요. 책 읽는 거 좋아합니다.' },
+    { email: 'noh@test.com',  name: '노은채', age: 25, gender: Gender.FEMALE, job: '직장인',   location: '서울 송파구',   mbti: 'ESFP', sleepTime: '새벽 1~2시',   smoking: false, drinking: '주 1회',   cleanLevel: 3, bio: '사교적이에요. 같이 밥 먹을 룸메 환영!' },
+  ];
 
-  const posts = await Promise.all([
-    prisma.post.create({
-      data: {
-        title: '마포구 합정 원룸 룸메이트 구해요 — 여성분 환영',
-        description: '합정역 도보 5분 원룸입니다. 방 2개라 각자 방 사용 가능해요. 저는 직장인이라 평일엔 늦게 귀가하고 주말에도 조용히 지내는 편입니다. 청결에 예민한 편이라 함께 규칙 정해서 지내고 싶어요. 반려동물 없으신 분 선호합니다.',
-        location: '서울 마포구 합정동', district: '마포구',
-        roomType: RoomType.TWOROOM, rent: 55, deposit: 500,
-        moveInDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
-        preferGender: Gender.FEMALE, authorId: users[0].id,
-        tags: { create: [
-          { tag: { connect: { id: tagMap['조용한편'].id } } },
-          { tag: { connect: { id: tagMap['깔끔해요'].id } } },
-          { tag: { connect: { id: tagMap['금연'].id } } },
-        ]},
-      },
-    }),
-    prisma.post.create({
-      data: {
-        title: '관악구 신림 셰어하우스 — 대학(원)생 환영',
-        description: '서울대입구역 근처 셰어하우스입니다. 공용 거실/주방 있고 각자 방은 분리되어 있어요. 공부하는 분들끼리 조용한 환경 만들고 싶어요. 가끔 같이 밥도 해먹는 분위기 좋아요.',
-        location: '서울 관악구 신림동', district: '관악구',
-        roomType: RoomType.SHARE, rent: 40, deposit: 300,
-        moveInDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-        preferGender: Gender.ANY, authorId: users[1].id,
-        tags: { create: [
-          { tag: { connect: { id: tagMap['조용한편'].id } } },
-          { tag: { connect: { id: tagMap['요리좋아함'].id } } },
-          { tag: { connect: { id: tagMap['금연'].id } } },
-        ]},
-      },
-    }),
-    prisma.post.create({
-      data: {
-        title: '성동구 성수 오피스텔 룸메이트 — 재택근무자 우대',
-        description: '성수역 5분 거리 오피스텔입니다. 제가 프리랜서라 낮에 집에 있는 편이에요. 비슷하게 재택하시는 분이면 더 잘 맞을 것 같아요! 카페처럼 각자 작업하는 분위기 선호합니다.',
-        location: '서울 성동구 성수동', district: '성동구',
-        roomType: RoomType.OFFICETEL, rent: 65, deposit: 1000,
-        moveInDate: new Date(Date.now() + 21 * 24 * 60 * 60 * 1000),
-        preferGender: Gender.ANY, authorId: users[2].id,
-        tags: { create: [
-          { tag: { connect: { id: tagMap['재택근무'].id } } },
-          { tag: { connect: { id: tagMap['야간형'].id } } },
-        ]},
-      },
-    }),
-    prisma.post.create({
-      data: {
-        title: '강남구 역삼 아파트 룸메이트 — 직장인',
-        description: '역삼역 근처 아파트 방 하나 셰어합니다. 거실 공용 사용, 주방도 함께 써요. 출퇴근 직장인 환경이라 평일 낮엔 조용합니다. 깔끔하게 지내실 분 환영해요.',
-        location: '서울 강남구 역삼동', district: '강남구',
-        roomType: RoomType.APARTMENT, rent: 75, deposit: 1000,
-        moveInDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-        preferGender: Gender.ANY, authorId: users[0].id,
-        tags: { create: [
-          { tag: { connect: { id: tagMap['깔끔해요'].id } } },
-          { tag: { connect: { id: tagMap['아침형'].id } } },
-          { tag: { connect: { id: tagMap['금연'].id } } },
-        ]},
-      },
-    }),
-  ]);
+  const users: any[] = [];
+  for (const u of userDefs) {
+    users.push(await prisma.user.create({ data: { ...u, password: pw } }));
+  }
 
-  console.log(`✅ Created ${tags.length} tags, ${users.length} users, ${posts.length} posts`);
-  console.log('\n📧 Test accounts:');
-  console.log('  kim@test.com / password123');
-  console.log('  lee@test.com / password123');
-  console.log('  park@test.com / password123');
+  // 지역별 동네/역
+  const areas: Record<string, { dong: string; station: string }[]> = {
+    마포구:   [{ dong: '합정동', station: '합정역' }, { dong: '망원동', station: '망원역' }, { dong: '연남동', station: '홍대입구역' }],
+    관악구:   [{ dong: '신림동', station: '신림역' }, { dong: '봉천동', station: '서울대입구역' }],
+    성동구:   [{ dong: '성수동', station: '성수역' }, { dong: '왕십리동', station: '왕십리역' }],
+    강남구:   [{ dong: '역삼동', station: '역삼역' }, { dong: '삼성동', station: '선릉역' }],
+    송파구:   [{ dong: '잠실동', station: '잠실역' }, { dong: '방이동', station: '석촌역' }],
+    용산구:   [{ dong: '이태원동', station: '이태원역' }, { dong: '한남동', station: '한강진역' }],
+    서대문구: [{ dong: '신촌동', station: '신촌역' }, { dong: '연희동', station: '홍대입구역' }],
+    광진구:   [{ dong: '화양동', station: '건대입구역' }, { dong: '구의동', station: '구의역' }],
+    종로구:   [{ dong: '혜화동', station: '혜화역' }, { dong: '명륜동', station: '혜화역' }],
+    중구:     [{ dong: '신당동', station: '동대문역사문화공원역' }, { dong: '회현동', station: '회현역' }],
+  };
+
+  const rl: Record<string, string> = { ONEROOM: '원룸', TWOROOM: '투룸', OFFICETEL: '오피스텔', APARTMENT: '아파트', SHARE: '셰어하우스' };
+  const rentR: Record<string, [number, number]> = {
+    ONEROOM: [25, 40], TWOROOM: [30, 50], OFFICETEL: [35, 55], APARTMENT: [40, 60], SHARE: [20, 38],
+  };
+  const descs = [
+    '역세권이라 교통 편하고 주변 편의시설 많아요. 깔끔하게 생활하실 분 환영합니다.',
+    '조용한 동네라 생활하기 좋아요. 서로 배려하면서 지낼 룸메이트 찾습니다.',
+    '신축이라 시설 깨끗해요. 각자 방 독립적으로 사용 가능합니다.',
+    '주변에 마트, 카페, 공원 다 있어요. 함께 즐겁게 지낼 분 구해요.',
+    '햇빛 잘 들고 통풍 좋아요. 금연하시는 분 선호합니다.',
+    '집에서 보내는 시간이 많아 조용한 분이면 좋겠어요. 반려동물은 없어요.',
+  ];
+  const tagSets = [
+    ['조용한편', '깔끔해요', '금연'], ['야간형', '재택근무'], ['아침형', '운동좋아함', '금연'],
+    ['요리좋아함', '활발해요'], ['집순이/집돌이', '조용한편'], ['깔끔해요', '금연'],
+    ['취준생', '조용한편'], ['재택근무', '깔끔해요', '금연'],
+  ];
+  const districts = Object.keys(areas);
+  const roomTypes = Object.keys(rl);
+  const genders = [Gender.ANY, Gender.ANY, Gender.MALE, Gender.FEMALE];
+  const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
+
+  // 매물 25개 — 다양한 사용자가 올린 것처럼
+  let count = 0;
+  for (let i = 0; i < 25; i++) {
+    const district = pick(districts);
+    const spot = pick(areas[district]);
+    const roomType = pick(roomTypes);
+    const [min, max] = rentR[roomType];
+    const rent = Math.floor(Math.random() * (max - min) + min);
+    const author = pick(users);
+    const tagList = pick(tagSets);
+
+    await prisma.post.create({
+      data: {
+        title: `${spot.station} 근처 ${rl[roomType]} 룸메이트 구해요 — ${district}`,
+        description: pick(descs),
+        location: `서울 ${district} ${spot.dong}`,
+        district,
+        roomType: roomType as RoomType,
+        rent,
+        deposit: 0, // 보증금은 전부 협의 (기존 입주자 부담)
+        preferGender: pick(genders),
+        status: 'OPEN',
+        authorId: author.id,
+        moveInDate: new Date(Date.now() + Math.floor(Math.random() * 30 + 3) * 86400000),
+        createdAt: new Date(Date.now() - Math.floor(Math.random() * 14) * 86400000),
+        tags: { create: tagList.map(name => ({ tag: { connect: { id: tagMap[name].id } } })) },
+      },
+    });
+    count++;
+  }
+
+  console.log(`✅ 태그 ${tagDefs.length}개, 사용자 ${users.length}명, 매물 ${count}개 생성 완료`);
+  console.log('📧 테스트 계정: kim@test.com / password123');
 }
-
 main().catch(e => { console.error(e); process.exit(1); }).finally(() => prisma.$disconnect());

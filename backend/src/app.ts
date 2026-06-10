@@ -11,7 +11,6 @@ import { favoriteRouter } from './domains/favorites/favorite.router';
 import { notificationRouter } from './domains/notifications/notification.router';
 import { statsRouter } from './domains/stats/stats.router';
 import { errorHandler } from './middleware/errorHandler';
-import { autoCreatePost } from './lib/autoSeed';
 
 const app = express();
 
@@ -35,12 +34,6 @@ app.use('/api/v1/favorites', favoriteRouter);
 app.use('/api/v1/notifications', notificationRouter);
 app.use('/api/v1/stats', statsRouter);
 
-// 관리자용 — 매물 수동 생성
-app.post('/api/v1/admin/auto-seed', async (_req, res) => {
-  await autoCreatePost();
-  res.json({ success: true, message: '매물이 생성되었습니다.' });
-});
-
 // 404 핸들러
 app.use((req, res) => res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Not found' } }));
 
@@ -50,10 +43,6 @@ app.use(errorHandler);
 const PORT = parseInt(process.env.PORT || '4000');
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 RoomMate API running on port ${PORT}`);
-  // 서버 시작 시 즉시 매물 1개 생성
-  autoCreatePost();
-  // 2분마다 자동 생성
-  setInterval(() => { autoCreatePost(); }, 2 * 60 * 1000);
 });
 
 export default app;

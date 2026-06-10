@@ -12,6 +12,6 @@ export const UpdateProfileDto = z.object({
   drinking: z.string().optional().nullable(),
   petAllowed: z.boolean().optional(),
   cleanLevel: z.number().int().min(1).max(5).optional().nullable(),
-  instagramUrl: z.string().url().optional().nullable(),
+  instagramUrl: z.string().url().optional().nullable().or(z.literal('')),
 });
 export type UpdateProfileDtoType = z.infer<typeof UpdateProfileDto>;
